@@ -22,18 +22,18 @@ jobs:
 
     - name: Build Docker image
       run: |
-        docker build -t LOCATION-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/whyplanai .
+        docker build -t asia-south1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/whyplanai/whyplanai .
 
     - name: Push Docker image
       run: |
-        gcloud auth configure-docker
-        docker push LOCATION-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/whyplanai
+        gcloud auth configure-docker asia-south1-docker.pkg.dev
+        docker push asia-south1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/whyplanai/whyplanai
 
     - name: Deploy to Cloud Run
       run: |
         gcloud run deploy whyplanai \
-          --image LOCATION-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/whyplanai \
-          --region us-central1 \
+          --image asia-south1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/whyplanai/whyplanai \
+          --region asia-south1 \
           --platform managed \
           --allow-unauthenticated \
           --memory 512Mi \
