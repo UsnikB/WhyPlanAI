@@ -1,0 +1,93 @@
+<html>
+<head>
+    <title>WhyPlanAI</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>What do you want to learn?</h2>
+        <!-- Initial topic input -->
+        <form id="topic-form">
+            <input type="text" id="topic-input" placeholder="Enter a topic..." autocomplete="off" required>
+            <button type="submit">Generate Roadmap</button>
+        </form>
+        <!-- Roadmap output -->
+        <div id="roadmap-output"></div>
+        <!-- Edit bar, hidden initially -->
+        <div id="edit-bar">
+            <form id="edit-form">
+                <label for="edit-input"><strong>Edit or refine your roadmap:</strong></label>
+                <textarea id="edit-input" rows="4" placeholder="Add details, ask for more, or clarify..."></textarea>
+                <button type="submit">Update Roadmap</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        const topicForm = document.getElementById('topic-form');
+        const topicInput = document.getElementById('topic-input');
+        const roadmapOutput = document.getElementById('roadmap-output');
+        const editBar = document.getElementById('edit-bar');
+        const editForm = document.getElementById('edit-form');
+        const editInput = document.getElementById('edit-input');
+
+        // Store conversation context
+        let conversation = [];
+
+        async function streamMarkdownResponse(fetchOptions, outputElement) {
+            outputElement.innerHTML = "";
+            const response = await fetch('/api/chat', fetchOptions);
+            if (!response.body) {
+                outputElement.innerHTML = "<em>Sorry, streaming is not supported.</em>";
+                return;
+            }
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let markdown = "";
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                markdown += decoder.decode(value, { stream: true });
+                outputElement.innerHTML = marked.parse(markdown);
+            }
+        }
+
+        topicForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const topic = topicInput.value.trim();
+            if (!topic) return;
+            roadmapOutput.innerHTML = "<em>Generating roadmap...</em>";
+            conversation = [{role: "user", content: topic}];
+            await streamMarkdownResponse({
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({prompt: topic})
+            }, roadmapOutput);
+            // Add the full response to conversation after streaming
+            conversation.push({role: "assistant", content: roadmapOutput.textContent});
+            // Show edit bar
+            editBar.style.display = "block";
+            // Hide topic form
+            topicForm.style.display = "none";
+        });
+
+        editForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const editPrompt = editInput.value.trim();
+            if (!editPrompt) return;
+            roadmapOutput.innerHTML += "<br><em>Updating roadmap...</em>";
+            conversation.push({role: "user", content: editPrompt});
+            await streamMarkdownResponse({
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    prompt: editPrompt,
+                    conversation: conversation
+                })
+            }, roadmapOutput);
+            conversation.push({role: "assistant", content: roadmapOutput.textContent});
+            editInput.value = "";
+        });
+    </script>
+</body>
+</html>
