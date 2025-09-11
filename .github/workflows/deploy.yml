@@ -49,4 +49,4 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --memory 512Mi \
-            --set-env-vars OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }},PORT=8080
+            --set-env-vars OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}
